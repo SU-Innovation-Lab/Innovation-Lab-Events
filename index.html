@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Innovation Lab · Fall 2026 Events</title>
+<title>Innovation Lab · Events</title>
 <style>
 :root{--ink:#fff;--mut:#b5b5b5;--bg:#000;--panel:#121212;--line:#2c2c2c;--red:#c8102e;color-scheme:dark}
 *{box-sizing:border-box}
@@ -156,7 +156,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 </head>
 <body>
 <header>
-  <h1>Innovation Lab · Fall 2026</h1>
+  <h1>Innovation Lab · Winter 2026–27</h1>
   <nav id="nav"></nav>
   <div class="who" id="who"></div>
 </header>
@@ -178,7 +178,8 @@ const DISPLAY=new URLSearchParams(location.search).has("display");
 document.body.classList.toggle("display",DISPLAY);
 let WALL={on:false,url:"",path:"",start:"",end:""};
 const wallActive=()=>{const t=iso(new Date());return WALL.on&&!!WALL.url&&(!WALL.start||t>=WALL.start)&&(!WALL.end||t<=WALL.end)};
-let EV=[],FM=[],ffail="",admin=false,view="up",mon=0,loaded=false,fail="";
+const MONTHS=[{y:2026,m:11,n:"December"},{y:2027,m:0,n:"January"},{y:2027,m:1,n:"February"}];
+let EV=[],FM=[],ffail="",admin=false,view="up",mon=Math.max(0,MONTHS.findIndex(x=>x.y===new Date().getFullYear()&&x.m===new Date().getMonth())),loaded=false,fail="";
 const fromRow=r=>({id:r.id,lead:r.lead,title:r.title,date:r.date,start:r.start_t||"",end:r.end_t||"",timeText:r.time_text||"",location:r.location,flier:r.flier_url||"",path:r.flier_path||"",featured:!!r.featured,hidden:!!r.hidden});
 const toRow=o=>({lead:o.lead,title:o.title,date:o.date,start_t:o.start,end_t:o.end,time_text:o.timeText,location:o.location,flier_url:o.flier,flier_path:o.path,...((o.hidden||o.hadHidden)?{hidden:!!o.hidden}:{})});
 async function load(){
@@ -249,12 +250,12 @@ $("#txt").onsubmit=async ev=>{ev.preventDefault();const f=ev.target,err=$(".err"
   if(error){err.textContent="Could not save. Run setup_lab_screen.sql in Supabase first.";b.disabled=false;return}
   await load();toast("Text saved")}}
 function viewCal(){
-  const mo=9+mon,first=new Date(2026,mo,1),dim=new Date(2026,mo+1,0).getDate(),ev=sorted(),t=iso(new Date());
+  const M=MONTHS[mon],first=new Date(M.y,M.m,1),dim=new Date(M.y,M.m+1,0).getDate(),ev=sorted(),t=iso(new Date());
   let c=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="dow">${d}</div>`).join("");
   for(let i=0;i<first.getDay();i++)c+='<div class="cell off"></div>';
-  for(let d=1;d<=dim;d++){const k=iso(new Date(2026,mo,d));
+  for(let d=1;d<=dim;d++){const k=iso(new Date(M.y,M.m,d));
     c+=`<div class="cell${k===t?" today":""}"><b>${d}</b>${ev.filter(e=>e.date===k).map(e=>`<button class="chip${e.hidden?" hide":""}" data-open="${e.id}" title="${esc(e.title)}${e.hidden?" (hidden from public)":""}">${esc(e.title)}</button>`).join("")}</div>`}
-  return`<div class="months"><button class="btn${mon===0?" on":""}" data-m="0">October 2026</button><button class="btn${mon===1?" on":""}" data-m="1">November 2026</button></div><div class="cal">${c}</div>`}
+  return`<div class="months">${MONTHS.map((x,i)=>`<button class="btn${mon===i?" on":""}" data-m="${i}">${x.n} ${x.y}</button>`).join("")}</div><div class="cal">${c}</div>`}
 function viewAdmin(){
   return`<div class="admin"><div class="panel"><h3>Add an event</h3><div id="addhost"></div></div><div class="panel"><h3>All events</h3>${sorted().map(e=>`<div class="li"><div><b>${esc(e.title)}</b><br><small class="sub">${fmtD(e)} · ${esc(e.lead)}${e.featured?" · \u2605 Important":""}${e.hidden?" · Hidden":""}</small></div><div class="row"><button class="btn" data-act="hide" data-id="${e.id}" title="Hide from the public site">${e.hidden?"Unhide":"Hide"}</button><button class="btn" data-act="pin" data-id="${e.id}" title="Show in the Important section">${e.featured?"Unpin":"Pin"}</button><button class="btn" data-act="edit" data-id="${e.id}">Edit</button><button class="btn" data-act="del" data-id="${e.id}">Delete</button></div></div>`).join("")}<p class="sub">Changes go live for everyone as soon as you save. Others see them after a refresh.</p></div></div>`}
 function render(){
@@ -272,7 +273,7 @@ const shrink=(file,mx=1400,q=.85)=>new Promise((ok,no)=>{const r=new FileReader(
 function buildForm(e,done){
   const f=document.createElement("form");f.className="form";let fl=e.flier||"";
   f.innerHTML=`<label>Lead<input name="lead" required value="${esc(e.lead)}"></label><label>Title<input name="title" required value="${esc(e.title)}"></label>
-  <div class="two"><label>Date<input type="date" name="date" required min="2026-10-01" max="2026-11-30" value="${esc(e.date)}"></label><label>Start time<input type="time" name="start" value="${esc(e.start)}"></label><label>End time <small>(optional)</small><input type="time" name="end" value="${esc(e.end)}"></label></div>
+  <div class="two"><label>Date<input type="date" name="date" required min="${e.date&&e.date<"2026-12-01"?e.date:"2026-12-01"}" max="2027-02-28" value="${esc(e.date)}"></label><label>Start time<input type="time" name="start" value="${esc(e.start)}"></label><label>End time <small>(optional)</small><input type="time" name="end" value="${esc(e.end)}"></label></div>
   <label>Custom time text <small>(optional, e.g. TBD)</small><input name="timeText" value="${esc(e.timeText)}"></label>
   <label>Location<input name="location" required value="${esc(e.location)}"></label>
   <label class="chk"><input type="checkbox" name="hidden"${e.hidden?" checked":""}> Hide from the public <small>(Innovation Lab only; admins still see it)</small></label>
