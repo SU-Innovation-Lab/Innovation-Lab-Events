@@ -7,7 +7,7 @@ A live events calendar for the Seattle University Innovation Lab, hosted free on
 ## Features
 
 - **Up Next (home page):** the next event is shown large with its flier, plus an **Important** panel beside it for an event an admin pins by hand (Pin/Unpin on the Add event tab). Upcoming and past events follow.
-- **Calendar:** October and November 2026, with clickable events.
+- **Calendar:** December 2026 to February 2027, with clickable events.
 - **Hidden events (admin):** use Hide on the Add event tab, or the "Hide from the public" box on the event form, for Innovation Lab-only events. Only the logged-in admin can see them (marked Hidden); the public site and lab screen never show them.
 - **Lab screen tab (admin):** a live preview of the lab image, plus editable banner text and Ongoing Events fallback text.
 - **Interest Forms:** a page of fliers for interest forms (not events).
@@ -70,7 +70,7 @@ The image is available at:
 
 - **Change the admin password:** Supabase dashboard > Authentication > Users. No code change needed.
 - **Change the banner message** (for example the PCB Club reminder): log in and use the **Lab screen** tab.
-- **Change the months shown:** the calendar and date picker are set to October and November 2026 in `index.html`.
+- **Change the months shown:** the calendar and date picker are set to December 2026 to February 2027. Edit the `MONTHS` list near the top of the script in `index.html` (and the `min`/`max` dates on the event form) to change them.
 - **Hourly screenshots:** to run once a day instead, change the cron line in `.github/workflows/screenshot.yml` to `"0 14 * * *"`.
 - **Free tier limits:** Supabase pauses free projects after about a week with no activity (use Restore project if the site shows an error). GitHub pauses scheduled jobs on repos with 60 days of no activity (re-enable in the Actions tab).
 
