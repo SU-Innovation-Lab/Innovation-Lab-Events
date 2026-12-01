@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECE Lab Events</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: black; }
+        img { display: block; width: 100%; height: 100%; object-fit: fill; }
+    </style>
+</head>
+<body>
+    <img id="display" alt="">
+    <script>
+        function refreshImage() {
+            document.getElementById("display").src = "https://raw.githubusercontent.com/SU-Innovation-Lab/Innovation-Lab-Events/main/Lab-Desktop.jpg?t=" + new Date().getTime();
+        }
+        refreshImage();
+        setInterval(refreshImage, 300000);
+    </script>
+</body>
+</html>
