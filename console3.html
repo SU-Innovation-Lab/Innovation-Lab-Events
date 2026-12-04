@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECE Lab Console</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:black}
+#display{display:block;width:100%;height:100%;object-fit:fill}
+#video{position:fixed;top:0;left:0;width:100%;height:100%;display:none;background:black}
+#player{width:100%;height:100%;border:0}
+#status{position:fixed;left:10px;bottom:10px;z-index:10;background:#111;color:white;padding:10px;font:18px Arial;display:none}
+</style>
+</head>
+<body>
+<img id="display" alt="ECE Lab announcements">
+<div id="video"></div>
+<div id="status" role="status"></div>
+<script>
+(function () {
+    'use strict';
+    // Normal cycle begins when this page opens. For a quick test, change 50 to 0.1.
+    var TEST = /[?&]test=1(?:&|$)/.test(location.search);
+    var EVENT_MINUTES = TEST ? 1 : 50;
+    var VIDEO_MINUTES = TEST ? 1 : 10;
+    var MUTED = true; // Set false for sound; the TV may require a user gesture.
+    var PLAYLIST = 'PLo2kAKFSXB_26JsjpUBhNlEWD71sy2wUU';
+    var IMAGE = 'https://raw.githubusercontent.com/SU-Innovation-Lab/Innovation-Lab-Events/main/Lab-Desktop.jpg';
+    var KEY = 'ece-console-next-video-' + PLAYLIST;
+    var player = null, active = false, started = false, lastIndex = null;
+    var sessionEnd = 0, watchdog = null, finishTimer = null, nextTimer = null;
+    var savedIndex = 0;
+    try { savedIndex = Math.max(0, parseInt(localStorage.getItem(KEY), 10) || 0); } catch (e) {}
+    function status(message) {
+        if (!TEST) return;
+        var box = document.getElementById('status');
+        box.style.display = 'block'; box.textContent = message;
+    }
+    window.addEventListener('error', function (e) { status('Page error: ' + e.message); });
+    function saveNext(index) {
+        savedIndex = index;
+        try { localStorage.setItem(KEY, String(index)); } catch (e) {}
+    }
+    function refreshImage() {
+        // Keep the previous image if a refresh fails.
+        var image = new Image();
+        image.onload = function () { document.getElementById('display').src = image.src; };
+        image.src = IMAGE + '?t=' + Date.now();
+    }
+    refreshImage();
+    setInterval(refreshImage, 300000);
+    function scheduleNext() {
+        clearTimeout(nextTimer);
+        status('Announcements: video starts in ' + EVENT_MINUTES + ' minute(s).');
+        nextTimer = setTimeout(beginVideo, EVENT_MINUTES * 60000);
+    }
+    function finishVideo(reason) {
+        if (!active) return;
+        active = false;
+        clearTimeout(watchdog);
+        clearTimeout(finishTimer);
+        // Progress is saved only after a video actually starts playing.
+        if (player) { try { player.destroy(); } catch (e) {} player = null; }
+        document.getElementById('video').style.display = 'none';
+        document.getElementById('video').innerHTML = '';
+        refreshImage();
+        scheduleNext();
+        if (typeof reason === 'string') status(reason + ' — returned to announcements; retry in ' + EVENT_MINUTES + ' minute(s).');
+    }
+    function createPlayer() {
+        if (!active || player || !window.YT || !YT.Player) return;
+        document.getElementById('video').style.display = 'block';
+        status('YouTube API loaded; creating player...');
+        document.getElementById('video').innerHTML = '<div id="player"></div>';
+        player = new YT.Player('player', {
+            width: '100%', height: '100%',
+            playerVars: {listType:'playlist', list:PLAYLIST, index:savedIndex,
+                playsinline:1, controls:1, cc_load_policy:1, cc_lang_pref:'en', origin:location.origin},
+            events: {
+                onReady: function (event) {
+                    if (!active) return;
+                    status('Player ready; requesting muted playback...');
+                    if (MUTED) event.target.mute(); else event.target.unMute();
+                    var list = event.target.getPlaylist();
+                    var index = list && list.length ? savedIndex % list.length : savedIndex;
+                    event.target.setLoop(true);
+                    event.target.playVideoAt(index);
+                },
+                onStateChange: function (event) {
+                    if (!active || event.data !== 1) return;
+                    clearTimeout(watchdog);
+                    status('Video playing (muted, captions requested).');
+                    if (!started) {
+                        started = true;
+                        document.getElementById('video').style.display = 'block';
+                    }
+                    lastIndex = event.target.getPlaylistIndex();
+                    var list = event.target.getPlaylist();
+                    if (lastIndex >= 0) saveNext(list && list.length ? (lastIndex + 1) % list.length : lastIndex + 1);
+                },
+                onError: function (e) { finishVideo('YouTube error ' + e.data); },
+                onAutoplayBlocked: function () { finishVideo('Browser blocked autoplay'); }
+            }
+        });
+    }
+    function beginVideo() {
+        active = true; started = false; lastIndex = null;
+        sessionEnd = Date.now() + VIDEO_MINUTES * 60000;
+        // Never leave a blank player on screen if YouTube cannot start.
+        status('Starting video; waiting for YouTube...');
+        watchdog = setTimeout(function () { finishVideo(window.YT && YT.Player ? 'YouTube player did not start within 30 seconds' : 'YouTube API did not load'); }, 30000);
+        finishTimer = setTimeout(finishVideo, VIDEO_MINUTES * 60000);
+        createPlayer();
+    }
+    window.onYouTubeIframeAPIReady = createPlayer;
+    var script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = function () { status('Could not download YouTube API; check TV network access.'); };
+    document.head.appendChild(script);
+    // Recover cleanly after browser suspension or a delayed timer.
+    setInterval(function () {
+        if (active && Date.now() >= sessionEnd) finishVideo();
+    }, 1000);
+    scheduleNext();
+}());
+</script>
+</body>
+</html>
